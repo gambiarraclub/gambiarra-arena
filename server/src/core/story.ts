@@ -198,7 +198,12 @@ export class StoryManager {
     if (story.status !== 'generating') throw new Error('O capítulo não está recebendo continuações');
     const chapter = story.chapters[0];
     if (!chapter) throw new Error('Capítulo atual não encontrado');
-    await this.hub.flushPendingMetrics(chapter.roundId);
+    // Mesma regra do /rounds/stop: o resgate de tokens nunca impede a parada
+    try {
+      await this.hub.flushPendingMetrics(chapter.roundId);
+    } catch (error) {
+      this.logger.error({ error, roundId: chapter.roundId }, 'Flush of buffered metrics failed, stopping chapter anyway');
+    }
     await this.rounds.stopRound(chapter.roundId);
     await this.prisma.storyCompetition.update({ where: { id: storyId }, data: { status: 'voting' } });
     await this.eventLogger?.log({ sessionId: story.sessionId, eventType: 'story_voting_opened', actorType: 'admin', targetType: 'story_chapter', targetId: chapter.id });
