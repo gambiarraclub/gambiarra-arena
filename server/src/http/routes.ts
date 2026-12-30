@@ -7,6 +7,7 @@ import { VoteManager } from '../core/votes.js';
 import { MetricsManager } from '../core/metrics.js';
 import { EventLogger } from '../core/eventlog.js';
 import type { WorldEngine } from '../core/world.js';
+import type { BotabotEngine } from '../core/botabot.js';
 import type { WebSocketHub } from '../ws/hub.js';
 
 const CreateSessionSchema = z.object({
@@ -52,6 +53,18 @@ const KickParticipantSchema = z.object({
   participantId: z.string(),
 });
 
+const BotabotStartSchema = z.object({
+  topic: z.string().trim().min(1).max(500),
+  participantA: z.string(),
+  participantB: z.string(),
+  personaA: z.string().trim().min(1).max(500),
+  personaB: z.string().trim().min(1).max(500),
+  turns: z.number().int().min(2).max(60).optional(),
+  maxTokens: z.number().int().min(16).max(2000).optional(),
+  temperature: z.number().min(0).max(2).optional(),
+  deadlineMs: z.number().int().min(5000).max(600000).optional(),
+});
+
 const WorldStartSchema = z.object({
   objective: z.string().optional(),
   bots: z.number().int().min(0).max(50).optional(),
@@ -65,6 +78,7 @@ export async function setupRoutes(
   voteManager: VoteManager,
   metricsManager: MetricsManager,
   worldEngine: WorldEngine,
+  botabotEngine: BotabotEngine,
   eventLogger?: EventLogger
 ) {
   // Health check
@@ -96,6 +110,26 @@ export async function setupRoutes(
   app.get('/world/state', async () => {
     return worldEngine.snapshot();
   });
+
+  // ============ BOT-A-BOT (duelo de conversa) ============
+
+  app.post('/botabot/start', async (request, reply) => {
+    const body = BotabotStartSchema.parse(request.body ?? {});
+    const session = await app.prisma.session.findFirst({
+      where: { status: 'active' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!session) return reply.code(400).send({ error: 'Nenhuma sessão ativa' });
+    try {
+      return await botabotEngine.start({ ...body, sessionId: session.id });
+    } catch (error) {
+      return reply.code(400).send({ error: (error as Error).message });
+    }
+  });
+
+  app.post('/botabot/stop', async () => botabotEngine.stop());
+
+  app.get('/botabot/state', async () => botabotEngine.snapshot());
 
   // Get active session
   app.get('/session', async (request, reply) => {

@@ -9,6 +9,7 @@ import { VoteManager } from './core/votes.js';
 import { MetricsManager } from './core/metrics.js';
 import { EventLogger } from './core/eventlog.js';
 import { WorldEngine } from './core/world.js';
+import { BotabotEngine } from './core/botabot.js';
 import { setupRoutes } from './http/routes.js';
 import path from 'path';
 import fs from 'fs';
@@ -131,6 +132,10 @@ const metricsManager = new MetricsManager(prisma);
 const worldEngine = new WorldEngine(hub, app.log, eventLogger);
 hub.setWorldEngine(worldEngine);
 
+// Bot-a-Bot (duelo de conversa entre dois participantes) — turnos via challenge direcionado
+const botabotEngine = new BotabotEngine(prisma, hub, roundManager, app.log, eventLogger);
+hub.setBotabotEngine(botabotEngine);
+
 // SQLite tuning for bursts of concurrent connects/disconnects (e.g. 25+ people
 // joining at once). WAL lets readers and the writer work without blocking each
 // other; busy_timeout makes a contended write wait instead of erroring with
@@ -248,7 +253,7 @@ app.get('/client-assets/:file', { config: { rateLimit: false } }, async (request
 });
 
 // HTTP routes
-await setupRoutes(app, hub, roundManager, voteManager, metricsManager, worldEngine, eventLogger);
+await setupRoutes(app, hub, roundManager, voteManager, metricsManager, worldEngine, botabotEngine, eventLogger);
 
 // ---- Automatic data snapshots ----
 // Dump the active session's full data (participants, rounds, metrics, votes,
@@ -288,6 +293,7 @@ const shutdown = async () => {
   clearInterval(snapshotInterval);
   await dumpSnapshot('shutdown');
   worldEngine.cleanup();
+  botabotEngine.cleanup();
   hub.cleanup();
   await prisma.$disconnect();
   await app.close();
