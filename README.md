@@ -27,8 +27,9 @@ O **Gambiarra LLM Club** é uma comunidade presencial inspirada no lendário Hom
 ## Jogos Propostos
 
 ### 🤖 Bot a Bot
-Dois LLMs debatem um tema polêmico em tempo real.
-- **Critérios:** Coerência argumentativa, criatividade nas respostas, capacidade de refutação
+Dois LLMs conversam por turnos, cada um com uma persona, tentando manter a coerência o maior tempo possível.
+- **Como rodar:** no `/admin`, seção "🤖 Bot-a-Bot", escolha os dois participantes, o tema e as personas; o telão em `/botabot` mostra a conversa ao vivo e a votação abre sozinha no fim. Funciona com qualquer cliente (CLI ou `/client`), sem configuração extra.
+- **Critérios:** Criatividade, consistência de identidade, coerência com o que já foi dito
 
 ### 🌐 Tradução Infinita
 Tradução iterativa através de múltiplos idiomas.
