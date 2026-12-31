@@ -109,7 +109,8 @@ export class RoundManager {
     return round;
   }
 
-  async startRound(roundId: string) {
+  /** silent: não faz broadcast do `challenge` a todos (o Bot-a-Bot envia turno a turno). */
+  async startRound(roundId: string, { silent = false }: { silent?: boolean } = {}) {
     const round = await this.prisma.round.findUnique({
       where: { id: roundId },
       include: { session: true },
@@ -129,7 +130,7 @@ export class RoundManager {
     });
 
     // Broadcast challenge to all participants
-    this.hub.broadcast({
+    if (!silent) this.hub.broadcast({
       type: 'challenge',
       session_id: round.sessionId,
       round: round.index,

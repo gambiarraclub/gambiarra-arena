@@ -25,6 +25,12 @@ export interface WorldEngineLike {
   removeAgent(participantId: string): void;
 }
 
+/** Bot-a-Bot engine (estrutural, evita import circular com botabot.ts). */
+export interface BotabotEngineLike {
+  ownsRound(round: number): boolean;
+  handleTurnDone(participantId: string, round: number, text: string | null, tokens: number): void;
+}
+
 interface ParticipantConnection {
   participantId: string;
   sessionId: string;
@@ -47,6 +53,7 @@ export class WebSocketHub {
   private firstTokenTime = new Map<string, Map<number, Date>>(); // participantId -> round -> first token timestamp
   private generationStartTime = new Map<string, Map<number, Date>>(); // participantId -> round -> start timestamp
   private worldEngine?: WorldEngineLike;
+  private botabotEngine?: BotabotEngineLike;
 
   constructor(
     private prisma: PrismaClient,
@@ -55,6 +62,10 @@ export class WebSocketHub {
   ) {
     this.startHeartbeat();
     this.startPingLoop();
+  }
+
+  setBotabotEngine(engine: BotabotEngineLike) {
+    this.botabotEngine = engine;
   }
 
   /** Wire up the world engine (set after construction to break the import cycle). */
@@ -108,6 +119,10 @@ export class WebSocketHub {
         await this.handleToken(message);
         break;
       case 'complete':
+        if (this.botabotEngine?.ownsRound(message.round)) {
+          this.botabotEngine.handleTurnDone(message.participant_id, message.round, this.takeTokens(message.participant_id, message.round), message.tokens);
+          break;
+        }
         await this.handleComplete(message);
         break;
       case 'telao_register':
@@ -124,6 +139,10 @@ export class WebSocketHub {
         break;
       case 'error':
         this.logger.error({ message }, 'Client error');
+        if (this.botabotEngine?.ownsRound(message.round)) {
+          this.takeTokens(message.participant_id, message.round);
+          this.botabotEngine.handleTurnDone(message.participant_id, message.round, null, 0);
+        }
         break;
     }
   }
@@ -650,6 +669,14 @@ export class WebSocketHub {
         this.logger.error({ error, telaoConn: id }, 'Failed to send message to telao');
       }
     }
+  }
+
+  /** Texto de um turno Bot-a-Bot, liberando o buffer (rodadas sintéticas não têm Metrics próprias). */
+  private takeTokens(participantId: string, round: number): string {
+    const text = this.tokenBuffer.get(participantId)?.get(round)?.join('') ?? '';
+    this.tokenBuffer.get(participantId)?.delete(round);
+    this.firstTokenTime.get(participantId)?.delete(round);
+    return text;
   }
 
   /** Send a message to a specific participant's live connection. Returns true if delivered. */

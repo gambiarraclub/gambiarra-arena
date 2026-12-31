@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useToast } from '../hooks/useToast';
 import { ToastContainer } from './Toast';
 import { extractSvg } from './SvgRenderer';
+import { BotabotControl } from './BotabotControl';
 
 interface Session {
   id: string;
@@ -642,6 +643,8 @@ export function AdminPanel() {
             </div>
           </div>
         )}
+
+        {session && <BotabotControl participants={participants} onChange={loadSession} notify={toast} />}
 
         {/* Rounds List */}
         <div className="bg-gray-800 rounded-lg p-6">

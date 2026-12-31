@@ -23,7 +23,11 @@ export type EventType =
   | 'world_joined'
   | 'world_stopped'
   | 'world_snapshot'
-  | 'agent_prompt_changed';
+  | 'agent_prompt_changed'
+  // Bot-a-Bot (cada turno guarda a fala inteira: reconstrói o duelo)
+  | 'botabot_started'
+  | 'botabot_turn'
+  | 'botabot_stopped';
 
 export type ActorType = 'admin' | 'participant' | 'voter' | 'system';
 export type TargetType = 'session' | 'round' | 'participant' | 'vote' | 'metrics' | 'world';

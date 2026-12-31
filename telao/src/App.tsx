@@ -5,8 +5,9 @@ import Scoreboard from './components/Scoreboard';
 import { AdminPanel } from './components/AdminPanel';
 import WorldArena from './components/WorldArena';
 import { WorldControl } from './components/WorldControl';
+import BotabotArena from './components/BotabotArena';
 
-type View = 'arena' | 'voting' | 'scoreboard' | 'admin' | 'world' | 'control';
+type View = 'arena' | 'voting' | 'scoreboard' | 'admin' | 'world' | 'control' | 'botabot';
 
 const PAGE_TITLES: Record<View, string> = {
   arena: 'Arena | Gambiarra',
@@ -15,6 +16,7 @@ const PAGE_TITLES: Record<View, string> = {
   admin: 'Admin | Gambiarra',
   world: 'Mundo | Gambiarra',
   control: 'Controle do Mundo | Gambiarra',
+  botabot: 'Bot-a-Bot | Gambiarra',
 };
 
 function getViewFromPath(): View {
@@ -24,6 +26,7 @@ function getViewFromPath(): View {
   if (path === '/admin') return 'admin';
   if (path === '/world') return 'world';
   if (path === '/control') return 'control';
+  if (path === '/botabot') return 'botabot';
   return 'arena';
 }
 
@@ -46,6 +49,8 @@ function App() {
         return <WorldArena />;
       case 'control':
         return <WorldControl />;
+      case 'botabot':
+        return <BotabotArena />;
       default:
         return <Arena />;
     }
